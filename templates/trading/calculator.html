@@ -1,0 +1,92 @@
+{% extends 'trading/base.html' %}
+
+{% block content %}
+<div class="mb-4">
+    <h1 class="h3 fw-bold mb-1">Maximum Bid Calculator</h1>
+    <p class="text-muted mb-0">Work backwards from conservative resale value and your required profit.</p>
+</div>
+
+<div class="mt-pill-demo mb-4">
+    <strong>Demo &amp; local modelling.</strong> All calculations run in GBP (£) using your assumptions.
+</div>
+
+<div class="mt-card mb-4">
+    <form method="post" id="calcForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_lot">
+        <input type="hidden" name="selected_lot_ref" value="{{ selected_ref }}">
+
+        <div class="row align-items-center mb-4">
+            <label class="col-md-2 fw-semibold">Choose vehicle</label>
+            <div class="col-md-6">
+                <select class="form-select" onchange="window.location='/calculator/?lot=' + encodeURIComponent(this.value)">
+                    <option value="manual" {% if selected_ref == 'manual' %}selected{% endif %}>Manual estimate</option>
+                    {% for l in lots %}
+                    <option value="{{ l.lot_ref }}" {% if selected_ref == l.lot_ref %}selected{% endif %}>{{ l.lot_ref }} · {{ l.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-4"><label class="form-label small fw-semibold">Conservative resale (£)</label><input type="number" step="10" name="resale" id="c_resale" value="{{ inputs.resale|floatformat:0 }}" class="form-control calc-input"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Current hammer bid (£)</label><input type="number" step="10" name="current_bid" id="c_bid" value="{{ inputs.current_bid|floatformat:0 }}" class="form-control calc-input"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Repair total (£)</label><input type="number" step="10" name="repair_total" id="c_repair" value="{{ inputs.repair_total|floatformat:0 }}" class="form-control calc-input"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Hidden damage reserve (£)</label><input type="number" step="10" name="hidden_reserve" id="c_reserve" value="{{ inputs.hidden_reserve|floatformat:0 }}" class="form-control calc-input"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Transport (£)</label><input type="number" step="10" name="transport" id="c_transport" value="{{ inputs.transport|floatformat:0 }}" class="form-control calc-input"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Other / selling costs (£)</label><input type="number" step="10" name="other_costs" id="c_other" value="{{ inputs.other_costs|floatformat:0 }}" class="form-control calc-input"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Auction fee rate (%)</label><input type="number" step="0.1" name="fee_rate" id="c_feerate" value="{{ inputs.fee_rate }}" class="form-control calc-input"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Fixed auction fees (£)</label><input type="number" step="10" name="fixed_fees" id="c_fixed" value="{{ inputs.fixed_fees|floatformat:0 }}" class="form-control calc-input"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Target profit (£)</label><input type="number" step="10" name="target_profit" id="c_target" value="{{ inputs.target_profit|floatformat:0 }}" class="form-control calc-input"></div>
+        </div>
+
+        {% if selected_ref != 'manual' %}
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn mt-btn-green">Save lot assumptions</button>
+            <a href="/calculator/?lot={{ selected_ref }}" class="btn btn-outline-secondary">Reset lot assumptions</a>
+        </div>
+        {% endif %}
+    </form>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-4"><div class="mt-card"><div class="mt-kpi-label">Recommended maximum hammer bid</div><div class="mt-kpi-val text-primary" id="out_max_bid">£{{ metrics.recommended_max_bid|floatformat:0 }}</div><div class="small text-muted mt-1" id="out_status">{{ metrics.status_message }}</div></div></div>
+    <div class="col-md-4"><div class="mt-card"><div class="mt-kpi-label">Profit at current bid</div><div class="mt-kpi-val text-success" id="out_profit">£{{ metrics.profit_at_current_bid|floatformat:0 }}</div><div class="small text-muted mt-1">Return on cost: <strong id="out_roc">{{ metrics.return_on_cost_pct }}%</strong></div></div></div>
+    <div class="col-md-4"><div class="mt-card"><div class="mt-kpi-label">Total cost incl. reserve</div><div class="mt-kpi-val" id="out_total">£{{ metrics.total_cost|floatformat:0 }}</div><div class="small text-muted mt-1">Est. fees: <strong id="out_fees">£{{ metrics.estimated_auction_fees|floatformat:0 }}</strong> · Downside: <strong id="out_downside">£{{ metrics.downside_profit|floatformat:0 }}</strong></div></div></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function recalc() {
+    const val = id => parseFloat(document.getElementById(id).value) || 0;
+    const resale = val('c_resale');
+    const bid = val('c_bid');
+    const repair = val('c_repair');
+    const reserve = val('c_reserve');
+    const transport = val('c_transport');
+    const other = val('c_other');
+    const feeRate = val('c_feerate');
+    const fixed = val('c_fixed');
+    const target = val('c_target');
+
+    const fees = bid * (feeRate / 100) + fixed;
+    const total = bid + repair + reserve + transport + other + fees;
+    const profit = resale - total;
+    const roc = total > 0 ? (profit / total) * 100 : 0;
+    const rawMax = (resale - fixed - repair - reserve - transport - other - target) / (1 + feeRate / 100);
+    const maxBid = Math.max(0, Math.round(rawMax / 10) * 10);
+    const downside = (resale * 0.90) - (total + repair * 0.25);
+
+    document.getElementById('out_fees').textContent = `£${Math.round(fees).toLocaleString()}`;
+    document.getElementById('out_total').textContent = `£${Math.round(total).toLocaleString()}`;
+    document.getElementById('out_profit').textContent = `£${Math.round(profit).toLocaleString()}`;
+    document.getElementById('out_roc').textContent = `${roc.toFixed(1)}%`;
+    document.getElementById('out_max_bid').textContent = `£${maxBid.toLocaleString()}`;
+    document.getElementById('out_downside').textContent = `£${Math.round(downside).toLocaleString()}`;
+    document.getElementById('out_status').textContent =
+        bid <= maxBid ? 'Current bid is within the modelled ceiling.' : 'Current bid exceeds your recommended maximum hammer bid.';
+}
+document.querySelectorAll('.calc-input').forEach(el => el.addEventListener('input', recalc));
+</script>
+{% endblock %}

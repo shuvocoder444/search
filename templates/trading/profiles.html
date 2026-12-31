@@ -1,0 +1,104 @@
+{% extends 'trading/base.html' %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Search Profiles</h1>
+        <p class="text-muted mb-0">Save different makes, models, years, budgets and damage criteria (Cars only).</p>
+    </div>
+    <button type="button" class="btn mt-btn-green" data-bs-toggle="modal" data-bs-target="#profileModal">+ New search profile</button>
+</div>
+
+<div class="row g-4">
+    {% for row in profile_rows %}
+    <div class="col-lg-6">
+        <div class="mt-card h-100">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <h5 class="fw-bold mb-1">{{ row.profile.name }}</h5>
+                    <div class="text-muted small">{{ row.profile.make }} · {{ row.profile.model }} · {{ row.profile.year_from }}–{{ row.profile.year_to }}</div>
+                </div>
+                <span class="badge {% if row.profile.is_active %}bg-success{% else %}bg-secondary{% endif %}">
+                    {% if row.profile.is_active %}Active{% else %}Paused{% endif %}
+                </span>
+            </div>
+
+            <div class="row g-2 my-3 text-center">
+                <div class="col-3"><div class="p-2 bg-light rounded"><div class="mt-kpi-label">Max bid</div><div class="fw-bold small">{% if row.profile.max_hammer_bid %}£{{ row.profile.max_hammer_bid|floatformat:0 }}{% else %}No cap{% endif %}</div></div></div>
+                <div class="col-3"><div class="p-2 bg-light rounded"><div class="mt-kpi-label">Target profit</div><div class="fw-bold small">£{{ row.profile.min_profit_target|floatformat:0 }}</div></div></div>
+                <div class="col-3"><div class="p-2 bg-light rounded"><div class="mt-kpi-label">Mileage limit</div><div class="fw-bold small">{{ row.profile.max_mileage|floatformat:0 }}</div></div></div>
+                <div class="col-3"><div class="p-2 bg-light rounded"><div class="mt-kpi-label">Matches</div><div class="fw-bold small text-success">{{ row.match_count }}</div></div></div>
+            </div>
+
+            <div class="small text-muted mb-3">
+                <strong>Categories:</strong> {{ row.profile.accepted_categories|join:", "|default:"All" }} ·
+                <strong>Fuel:</strong> {{ row.profile.fuel }} · <strong>Transmission:</strong> {{ row.profile.transmission }}
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'radar' %}?profile={{ row.profile.id }}" class="btn btn-sm mt-btn-green">Search this profile</a>
+                <form method="post" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="toggle">
+                    <input type="hidden" name="profile_id" value="{{ row.profile.id }}">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">{% if row.profile.is_active %}Pause{% else %}Activate{% endif %}</button>
+                </form>
+                <form method="post" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="profile_id" value="{{ row.profile.id }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- New Search Profile Modal -->
+<div class="modal fade" id="profileModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <form method="post" class="modal-content" style="border-radius:12px;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">New search profile</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6"><label class="form-label small fw-semibold">Profile name</label><input type="text" name="name" class="form-control" required></div>
+                    <div class="col-md-3"><label class="form-label small fw-semibold">Make</label><input type="text" name="make" value="Any" class="form-control"></div>
+                    <div class="col-md-3"><label class="form-label small fw-semibold">Model</label><input type="text" name="model" value="Any" class="form-control"></div>
+                    <div class="col-md-3"><label class="form-label small fw-semibold">Year from</label><input type="number" name="year_from" value="2015" class="form-control"></div>
+                    <div class="col-md-3"><label class="form-label small fw-semibold">Year to</label><input type="number" name="year_to" value="2026" class="form-control"></div>
+                    <div class="col-md-3"><label class="form-label small fw-semibold">Purchase cap (£)</label><input type="number" name="max_hammer_bid" class="form-control" placeholder="Optional"></div>
+                    <div class="col-md-3"><label class="form-label small fw-semibold">Max mileage</label><input type="number" name="max_mileage" value="95000" class="form-control"></div>
+                    <div class="col-md-4"><label class="form-label small fw-semibold">Min estimated profit (£)</label><input type="number" name="min_profit_target" value="1500" class="form-control"></div>
+                    <div class="col-md-4"><label class="form-label small fw-semibold">Fuel</label><select name="fuel" class="form-select"><option>Any</option><option>Petrol</option><option>Diesel</option><option>Hybrid</option><option>Electric</option></select></div>
+                    <div class="col-md-4"><label class="form-label small fw-semibold">Transmission</label><select name="transmission" class="form-select"><option>Any</option><option>Automatic</option><option>Manual</option></select></div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold d-block">Accepted categories</label>
+                        {% for c in all_categories %}
+                        <label class="form-check form-check-inline small"><input class="form-check-input" type="checkbox" name="categories" value="{{ c }}" checked> {{ c }}</label>
+                        {% endfor %}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold d-block">Accepted damage</label>
+                        {% for d in all_damages %}
+                        <label class="form-check form-check-inline small"><input class="form-check-input" type="checkbox" name="damage" value="{{ d }}" {% if forloop.counter <= 5 %}checked{% endif %}> {{ d }}</label>
+                        {% endfor %}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-check small"><input class="form-check-input" type="checkbox" name="is_active" checked> Enable this profile</label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn mt-btn-green">Save profile</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

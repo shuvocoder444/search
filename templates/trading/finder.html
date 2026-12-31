@@ -1,0 +1,54 @@
+{% extends 'trading/base.html' %}
+
+{% block content %}
+<div class="mb-4">
+    <h1 class="h3 fw-bold mb-1">Car Finder</h1>
+    <p class="text-muted mb-0">Search and rank the Cars-only inventory.</p>
+</div>
+
+<div class="mt-card mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Search vehicles</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Make, model, lot #, yard...">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Search profile</label>
+            <select name="profile" class="form-select">
+                <option value="all" {% if profile_id == 'all' %}selected{% endif %}>All demo vehicles</option>
+                <option value="active" {% if profile_id == 'active' %}selected{% endif %}>Active profile matches</option>
+                {% for p in profiles %}
+                <option value="{{ p.id }}" {% if profile_id == p.id|stringformat:'s' %}selected{% endif %}>{{ p.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Category</label>
+            <select name="category" class="form-select">
+                <option value="all" {% if category == 'all' %}selected{% endif %}>All categories</option>
+                <option value="N" {% if category == 'N' %}selected{% endif %}>N</option>
+                <option value="S" {% if category == 'S' %}selected{% endif %}>S</option>
+                <option value="Unrecorded" {% if category == 'Unrecorded' %}selected{% endif %}>Unrecorded</option>
+                <option value="X" {% if category == 'X' %}selected{% endif %}>X</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Sort by</label>
+            <select name="sort" class="form-select">
+                <option value="profit" {% if sort_by == 'profit' %}selected{% endif %}>Highest profit</option>
+                <option value="ending" {% if sort_by == 'ending' %}selected{% endif %}>Auction ending first</option>
+                <option value="lowest_bid" {% if sort_by == 'lowest_bid' %}selected{% endif %}>Lowest bid</option>
+                <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest year</option>
+            </select>
+        </div>
+        <div class="col-md-1">
+            <button type="submit" class="btn mt-btn-green w-100">Go</button>
+        </div>
+    </form>
+</div>
+
+<div class="mt-card">
+    <h5 class="fw-bold mb-3">{{ items|length }} vehicles</h5>
+    {% include 'trading/_lot_table.html' with lot_items=items %}
+</div>
+{% endblock %}

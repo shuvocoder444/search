@@ -1,0 +1,83 @@
+{% extends 'trading/base.html' %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 fw-bold mb-1">My Business</h1>
+        <p class="text-muted mb-0">Track your real or trial car purchases, expenses and realised profit.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'export_business_csv' %}" class="btn btn-outline-secondary">Export CSV</a>
+        <button type="button" class="btn mt-btn-green" data-bs-toggle="modal" data-bs-target="#addBizModal">+ Add vehicle</button>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="mt-card"><div class="mt-kpi-label">Vehicles in stock</div><div class="mt-kpi-val">{{ in_stock_count }}</div></div></div>
+    <div class="col-md-3"><div class="mt-card"><div class="mt-kpi-label">Stock invested</div><div class="mt-kpi-val">£{{ stock_invested|floatformat:0 }}</div></div></div>
+    <div class="col-md-3"><div class="mt-card"><div class="mt-kpi-label">Vehicles sold</div><div class="mt-kpi-val">{{ sold_count }}</div></div></div>
+    <div class="col-md-3"><div class="mt-card"><div class="mt-kpi-label">Realised profit</div><div class="mt-kpi-val text-success">£{{ realised_profit|floatformat:0 }}</div></div></div>
+</div>
+
+<div class="mt-card">
+    <h5 class="fw-bold mb-3">Vehicle ledger</h5>
+    <div class="table-responsive">
+        <table class="table mt-table mb-0">
+            <thead>
+                <tr><th>Vehicle</th><th>Purchase Date</th><th>Total Invested</th><th>Sale Proceeds</th><th>Realised Profit</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for v in vehicles %}
+                <tr>
+                    <td><strong>{{ v.vehicle_name }}</strong><div class="small text-muted">{{ v.notes }}</div></td>
+                    <td>{{ v.purchase_date }}</td>
+                    <td>£{{ v.total_invested|floatformat:0 }}</td>
+                    <td>{% if v.is_sold %}£{{ v.sale_proceeds|floatformat:0 }}{% else %}<span class="badge bg-light text-dark border">In stock</span>{% endif %}</td>
+                    <td class="fw-bold {% if v.realised_profit > 0 %}text-success{% endif %}">£{{ v.realised_profit|floatformat:0 }}</td>
+                    <td class="text-end">
+                        <form method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete_vehicle">
+                            <input type="hidden" name="id" value="{{ v.id }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No business vehicles recorded yet. Click "+ Add vehicle" to track your first purchase.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Business Vehicle Modal -->
+<div class="modal fade" id="addBizModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" class="modal-content" style="border-radius:12px;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_vehicle">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Add business vehicle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-12"><label class="form-label small fw-semibold">Vehicle name</label><input type="text" name="vehicle_name" class="form-control" required></div>
+                    <div class="col-6"><label class="form-label small fw-semibold">Purchase date</label><input type="date" name="purchase_date" class="form-control"></div>
+                    <div class="col-6"><label class="form-label small fw-semibold">Purchase price (£)</label><input type="number" step="10" name="purchase_price" value="0" class="form-control"></div>
+                    <div class="col-6"><label class="form-label small fw-semibold">Auction fees (£)</label><input type="number" step="10" name="auction_fees" value="0" class="form-control"></div>
+                    <div class="col-6"><label class="form-label small fw-semibold">Repair expenses (£)</label><input type="number" step="10" name="repair_expenses" value="0" class="form-control"></div>
+                    <div class="col-6"><label class="form-label small fw-semibold">Other expenses (£)</label><input type="number" step="10" name="other_expenses" value="0" class="form-control"></div>
+                    <div class="col-6"><label class="form-label small fw-semibold">Sale proceeds (£; 0 if unsold)</label><input type="number" step="10" name="sale_proceeds" value="0" class="form-control"></div>
+                    <div class="col-12"><label class="form-label small fw-semibold">Notes</label><textarea name="notes" rows="2" class="form-control"></textarea></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn mt-btn-green">Save vehicle</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

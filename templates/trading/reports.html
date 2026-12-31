@@ -1,0 +1,33 @@
+{% extends 'trading/base.html' %}
+
+{% block content %}
+<div class="mb-4">
+    <h1 class="h3 fw-bold mb-1">Vehicle Investigator</h1>
+    <p class="text-muted mb-0">Open an existing car lot to inspect its evidence and costs.</p>
+</div>
+
+<div class="mt-card mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-9">
+            <label class="form-label small fw-semibold">Demo lot number or Copart link</label>
+            <input type="text" name="lookup" value="{{ lookup }}" class="form-control" placeholder="e.g. D1001 or https://www.copart.co.uk/lot/...">
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn mt-btn-green w-100">Investigate</button>
+        </div>
+    </form>
+</div>
+
+<div class="mt-card">
+    <h5 class="fw-bold mb-3">All car reports ({{ items|length }})</h5>
+    {% include 'trading/_lot_table.html' with lot_items=items %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if matched_lot %}
+<script>
+    window.addEventListener('DOMContentLoaded', () => openInvestigationModal('{{ matched_lot }}'));
+</script>
+{% endif %}
+{% endblock %}

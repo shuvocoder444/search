@@ -1,0 +1,453 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title|default:"AI Motor Trader" }} — AI Motor Trader</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'edmate/css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'edmate/css/main.css' %}">
+    <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+    <style>
+        :root {
+            --mt-bg: #f4f6f8;
+            --mt-paper: #ffffff;
+            --mt-nav: #14232d;
+            --mt-ink: #14232d;
+            --mt-muted: #65747e;
+            --mt-line: #dce3e7;
+            --mt-green: #087f65;
+            --mt-mint: #e8f6ef;
+            --mt-blue: #1762a2;
+            --mt-amber: #a66513;
+            --mt-red: #b43e3e;
+            --mt-active-bg: #25413f;
+            --mt-active-fg: #6de6bc;
+        }
+        body {
+            font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background-color: var(--mt-bg);
+            color: var(--mt-ink);
+        }
+        .sidebar {
+            width: 244px !important;
+            background: var(--mt-nav) !important;
+            border-right: none !important;
+            color: #c6d2d9;
+            display: flex;
+            flex-direction: column;
+        }
+        .dashboard-main-wrapper {
+            margin-inline-start: 244px !important;
+            background: var(--mt-bg) !important;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        @media (max-width: 1199px) {
+            .dashboard-main-wrapper { margin-inline-start: 0 !important; }
+        }
+        .mt-brand {
+            padding: 18px 18px 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+        .mt-brand-badge {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            background: var(--mt-green);
+            color: #fff;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+        .mt-brand-title {
+            color: #fff;
+            font-weight: 700;
+            font-size: 14px;
+            letter-spacing: 0.04em;
+            line-height: 1.2;
+        }
+        .mt-brand-sub {
+            color: #8fa3b0;
+            font-size: 10px;
+            letter-spacing: 0.06em;
+        }
+        .mt-nav-section {
+            font-size: 11px;
+            letter-spacing: 0.08em;
+            color: #798c99;
+            padding: 14px 18px 6px;
+            font-weight: 600;
+        }
+        .mt-nav-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 9px 12px;
+            margin: 2px 10px;
+            border-radius: 8px;
+            color: #cbd5dc;
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            transition: background 0.15s, color 0.15s;
+        }
+        .mt-nav-link:hover {
+            background: rgba(255,255,255,0.07);
+            color: #fff;
+        }
+        .mt-nav-link.active {
+            background: var(--mt-active-bg);
+            color: var(--mt-active-fg);
+            font-weight: 600;
+        }
+        .mt-nav-left { display: flex; align-items: center; gap: 10px; }
+        .mt-badge-count {
+            background: rgba(109, 230, 188, 0.18);
+            color: var(--mt-active-fg);
+            font-size: 12px;
+            padding: 1px 7px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+        .mt-sidebar-footer {
+            margin-top: auto;
+            padding: 14px 16px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            font-size: 12px;
+            color: #8fa3b0;
+        }
+        .mt-topbar {
+            background: var(--mt-paper);
+            border-bottom: 1px solid var(--mt-line);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .mt-card {
+            background: var(--mt-paper);
+            border: 1px solid var(--mt-line);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .mt-kpi-label { font-size: 12px; color: var(--mt-muted); font-weight: 500; }
+        .mt-kpi-val { font-size: 24px; font-weight: 700; color: var(--mt-ink); margin-top: 4px; }
+        .mt-btn-green {
+            background: var(--mt-green);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .mt-btn-green:hover { background: #066953; color: #fff; }
+        .mt-pill-demo {
+            background: #fff8eb;
+            border: 1px solid #f0d7a7;
+            color: var(--mt-amber);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 13px;
+        }
+        .mt-pill-green {
+            background: var(--mt-mint);
+            color: var(--mt-green);
+            border-radius: 999px;
+            padding: 3px 10px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .mt-table th {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--mt-muted);
+            font-weight: 600;
+            border-bottom: 1px solid var(--mt-line);
+            padding: 10px 12px;
+        }
+        .mt-table td {
+            padding: 12px;
+            vertical-align: middle;
+            border-bottom: 1px solid #eef2f4;
+            font-size: 14px;
+        }
+        .mt-lot-link {
+            color: var(--mt-ink);
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .mt-lot-link:hover { color: var(--mt-green); text-decoration: underline; }
+        .mt-footer {
+            margin-top: auto;
+            padding: 14px 24px;
+            border-top: 1px solid var(--mt-line);
+            background: var(--mt-paper);
+            color: var(--mt-muted);
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="side-overlay"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <a href="{% url 'overview' %}" class="mt-brand">
+            <span class="mt-brand-badge">M↗</span>
+            <div>
+                <div class="mt-brand-title">MOTOR TRADER</div>
+                <div class="mt-brand-sub">AI SOURCING WORKSPACE</div>
+            </div>
+        </a>
+
+        <div class="mt-nav-section">WORKSPACE</div>
+        <div class="overflow-y-auto flex-grow-1">
+            <a href="{% url 'radar' %}" class="mt-nav-link {% if request.resolver_match.url_name == 'radar' %}active{% endif %}">
+                <span class="mt-nav-left"><i class="ph ph-magnifying-glass"></i> Opportunity radar</span>
+            </a>
+            <a href="{% url 'desk' %}" class="mt-nav-link {% if request.resolver_match.url_name == 'desk' %}active{% endif %}">
+                <span class="mt-nav-left"><i class="ph ph-squares-four"></i> Deal desk</span>
+            </a>
+            <a href="{% url 'history' %}" class="mt-nav-link {% if request.resolver_match.url_name == 'history' %}active{% endif %}">
+                <span class="mt-nav-left"><i class="ph ph-file-text"></i> Vehicle history</span>
+            </a>
+            <a href="{% url 'overview' %}" class="mt-nav-link {% if request.resolver_match.url_name == 'overview' %}active{% endif %}">
+                <span class="mt-nav-left"><i class="ph ph-chart-bar"></i> Demo overview</span>
+            </a>
+            <a href="{% url 'finder' %}" class="mt-nav-link {% if request.resolver_match.url_name == 'finder' %}active{% endif %}">
+                <span class="mt-nav-left"><i class="ph ph-car"></i> Demo finder</span>
+            </a>
+            <a href="{% url 'profiles' %}" class="mt-nav-link {% if request.resolver_match.url_name == 'profiles' %}active{% endif %}">
+                <span class="mt-nav-left"><i class="ph ph-sliders"></i> Search Profiles</span>
+            </a>
+            <a href="{% url 'reports' %}" class="mt-nav-link {% if request.resolver_match.url_name == 'reports' %}active{% endif %}">
+                <span class="mt-nav-left"><i class="ph ph-clipboard-text"></i> Demo reports</span>
+            </a>
+            <a href="{% url 'watchlist' %}" class="mt-nav-link {% if request.resolver_match.url_name == 'watchlist' %}active{% endif %}">
+                <span class="mt-nav-left"><i class="ph ph-star"></i> Demo watchlist</span>
+                <span class="mt-badge-count" id="sidebar-watchlist-count">{{ watchlist_count|default:0 }}</span>
+            </a>
+            <a href="{% url 'calculator' %}" class="mt-nav-link {% if request.resolver_match.url_name == 'calculator' %}active{% endif %}">
+                <span class="mt-nav-left"><i class="ph ph-calculator"></i> Bid Calculator</span>
+            </a>
+            <a href="{% url 'business' %}" class="mt-nav-link {% if request.resolver_match.url_name == 'business' %}active{% endif %}">
+                <span class="mt-nav-left"><i class="ph ph-briefcase"></i> My Business</span>
+            </a>
+            <a href="{% url 'settings' %}" class="mt-nav-link {% if request.resolver_match.url_name == 'settings' %}active{% endif %}">
+                <span class="mt-nav-left"><i class="ph ph-gear"></i> Integrations &amp; Settings</span>
+            </a>
+        </div>
+
+        <div class="mt-sidebar-footer">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge bg-dark border border-secondary text-light">Cars only (VEHTYPE_V)</span>
+            </div>
+            <div>Research only · Live feeds offline</div>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="dashboard-main-wrapper">
+        <header class="mt-topbar">
+            <div class="d-flex align-items-center gap-3">
+                <button type="button" class="toggle-btn d-xl-none btn btn-sm btn-outline-secondary">
+                    <i class="ph ph-list"></i>
+                </button>
+                <span class="text-muted small">Workspace / <strong class="text-dark">{{ breadcrumb|default:page_title }}</strong></span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="mt-pill-green">{{ mode_pill|default:"Demo data" }}</span>
+                <a href="{% url 'settings' %}" class="btn btn-sm btn-outline-secondary">Settings</a>
+                <span class="rounded-circle bg-light border d-inline-flex align-items-center justify-content-center fw-semibold small" style="width:32px;height:32px;">MT</span>
+            </div>
+        </header>
+
+        <main class="p-4 flex-grow-1">
+            {% if messages %}
+                {% for msg in messages %}
+                    <div class="alert alert-{{ msg.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                        {{ msg }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="mt-footer">
+            AI Motor Trader · Python / Django Workspace · GBP (£) · Cars Only · No bidding access
+        </footer>
+    </div>
+
+    <!-- 5-Tab Vehicle Investigation Modal -->
+    <div class="modal fade" id="investigationModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content" style="border-radius:12px;">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title fw-bold" id="inv-title">Vehicle investigation</h5>
+                        <div class="text-muted small" id="inv-subtitle">Loading...</div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-success" id="inv-watchlist-btn">Watchlist</button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                </div>
+                <div class="modal-body">
+                    <ul class="nav nav-tabs mb-3" id="invTabs" role="tablist">
+                        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-overview" type="button">Overview</button></li>
+                        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-history" type="button">History</button></li>
+                        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-parts" type="button">Parts &amp; damage</button></li>
+                        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-comparables" type="button">Comparables</button></li>
+                        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-financials" type="button">Financials</button></li>
+                    </ul>
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="tab-overview">
+                            <div class="row g-3 mb-3" id="inv-kpis"></div>
+                            <div class="row g-2 small border rounded p-3 bg-light" id="inv-specs"></div>
+                            <div class="mt-3 d-flex gap-2">
+                                <a href="#" id="inv-calc-link" class="btn btn-sm btn-outline-primary">Edit deal calculation</a>
+                                <button type="button" id="inv-business-btn" class="btn btn-sm mt-btn-green">Add to business</button>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="tab-history">
+                            <table class="table table-sm mt-table">
+                                <thead><tr><th>Check</th><th>Result</th><th>Evidence status</th></tr></thead>
+                                <tbody id="inv-history-body"></tbody>
+                            </table>
+                            <a href="https://www.gov.uk/check-mot-history" target="_blank" class="btn btn-sm btn-outline-secondary">Open gov.uk MOT history</a>
+                        </div>
+                        <div class="tab-pane fade" id="tab-parts">
+                            <table class="table table-sm mt-table">
+                                <thead><tr><th>Part / Line item</th><th>Est. Cost</th><th>Lookup</th></tr></thead>
+                                <tbody id="inv-parts-body"></tbody>
+                            </table>
+                        </div>
+                        <div class="tab-pane fade" id="tab-comparables">
+                            <div class="row g-3 mb-3" id="inv-comp-cards"></div>
+                            <div class="d-flex gap-2">
+                                <a id="inv-at-link" target="_blank" class="btn btn-sm btn-outline-secondary">Search Auto Trader</a>
+                                <a id="inv-eb-link" target="_blank" class="btn btn-sm btn-outline-secondary">Search eBay Motors</a>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="tab-financials">
+                            <div id="inv-fin-summary" class="small"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{% static 'edmate/js/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'edmate/js/boostrap.bundle.min.js' %}"></script>
+    <script src="{% static 'edmate/js/main.js' %}"></script>
+    <script>
+        function getCsrfToken() {
+            const m = document.cookie.match(/csrftoken=([^;]+)/);
+            return m ? m[1] : '';
+        }
+
+        async function toggleWatchlist(lotRef, btnEl) {
+            const res = await fetch(`/api/lots/${encodeURIComponent(lotRef)}/watchlist/`, {
+                method: 'POST',
+                headers: {'X-CSRFToken': getCsrfToken()}
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            document.getElementById('sidebar-watchlist-count').textContent = data.watchlist_count;
+            if (btnEl) {
+                btnEl.textContent = data.is_watchlisted ? 'Remove from watchlist' : 'Add to watchlist';
+                btnEl.classList.toggle('btn-warning', data.is_watchlisted);
+                btnEl.classList.toggle('btn-outline-secondary', !data.is_watchlisted);
+            }
+        }
+
+        async function openInvestigationModal(lotRef) {
+            const res = await fetch(`/api/lots/${encodeURIComponent(lotRef)}/`);
+            if (!res.ok) return;
+            const d = await res.json();
+            const m = d.metrics;
+            document.getElementById('inv-title').textContent = `Vehicle investigation · ${d.lot_ref}`;
+            document.getElementById('inv-subtitle').textContent = `${d.title} · ${d.mileage.toLocaleString()} mi · ${d.auction_location}`;
+            const wlBtn = document.getElementById('inv-watchlist-btn');
+            wlBtn.textContent = d.is_watchlisted ? 'Remove from watchlist' : 'Add to watchlist';
+            wlBtn.onclick = () => toggleWatchlist(d.lot_ref, wlBtn);
+
+            document.getElementById('inv-kpis').innerHTML = `
+                <div class="col-md-3"><div class="mt-card p-3"><div class="mt-kpi-label">Current bid</div><div class="mt-kpi-val">£${m ? d.current_bid.toLocaleString() : 0}</div></div></div>
+                <div class="col-md-3"><div class="mt-card p-3"><div class="mt-kpi-label">Maximum bid</div><div class="mt-kpi-val text-primary">£${m.recommended_max_bid.toLocaleString()}</div></div></div>
+                <div class="col-md-3"><div class="mt-card p-3"><div class="mt-kpi-label">Profit at current bid</div><div class="mt-kpi-val text-success">£${m.profit_at_current_bid.toLocaleString()}</div></div></div>
+                <div class="col-md-3"><div class="mt-card p-3"><div class="mt-kpi-label">Target-category resale</div><div class="mt-kpi-val">£${d.conservative_resale.toLocaleString()}</div></div></div>
+            `;
+
+            document.getElementById('inv-specs').innerHTML = `
+                <div class="col-md-4"><strong>Mileage:</strong> ${d.mileage.toLocaleString()} mi</div>
+                <div class="col-md-4"><strong>Fuel:</strong> ${d.fuel}</div>
+                <div class="col-md-4"><strong>Transmission:</strong> ${d.transmission}</div>
+                <div class="col-md-4"><strong>Auction location:</strong> ${d.auction_location}</div>
+                <div class="col-md-4"><strong>Category:</strong> Cat ${d.category}</div>
+                <div class="col-md-4"><strong>Primary damage:</strong> ${d.primary_damage}</div>
+                <div class="col-md-4"><strong>Keys:</strong> ${d.keys_available}</div>
+                <div class="col-md-4"><strong>Running condition:</strong> ${d.running_condition}</div>
+                <div class="col-md-4"><strong>VIN / Reg:</strong> ${d.vin} / ${d.registration}</div>
+            `;
+
+            document.getElementById('inv-calc-link').href = `/calculator/?lot=${encodeURIComponent(d.lot_ref)}`;
+            document.getElementById('inv-business-btn').onclick = async () => {
+                const r = await fetch(`/api/lots/${encodeURIComponent(d.lot_ref)}/to-business/`, {
+                    method: 'POST', headers: {'X-CSRFToken': getCsrfToken()}
+                });
+                const j = await r.json();
+                alert(j.message || 'Added to My Business');
+            };
+
+            document.getElementById('inv-history-body').innerHTML = (d.history_checks || []).map(h =>
+                `<tr><td>${h.check}</td><td>${h.result}</td><td><span class="badge bg-secondary">${h.status}</span></td></tr>`
+            ).join('') || '<tr><td colspan="3" class="text-muted">No history records yet.</td></tr>';
+
+            document.getElementById('inv-parts-body').innerHTML = (d.parts_breakdown || []).map(p =>
+                `<tr><td>${p.part}</td><td>£${p.estimated_cost}</td><td><a target="_blank" href="https://www.ebay.co.uk/sch/i.html?_nkw=${encodeURIComponent(d.make + ' ' + d.model + ' ' + p.part)}" class="btn btn-xs btn-outline-primary">Search eBay UK</a></td></tr>`
+            ).join('') || `<tr><td>Estimated total repairs</td><td>£${d.repair_total}</td><td>-</td></tr>`;
+
+            const comp = d.comparables || {};
+            document.getElementById('inv-comp-cards').innerHTML = `
+                <div class="col-md-3"><div class="mt-card p-3"><div class="mt-kpi-label">Clean retail</div><div class="fw-bold">£${(comp.clean_retail || d.conservative_resale * 1.25).toLocaleString()}</div></div></div>
+                <div class="col-md-3"><div class="mt-card p-3"><div class="mt-kpi-label">Cat N est.</div><div class="fw-bold">£${(comp.cat_n_resale || d.conservative_resale).toLocaleString()}</div></div></div>
+                <div class="col-md-3"><div class="mt-card p-3"><div class="mt-kpi-label">Cat S est.</div><div class="fw-bold">£${(comp.cat_s_resale || Math.round(d.conservative_resale * 0.88)).toLocaleString()}</div></div></div>
+                <div class="col-md-3"><div class="mt-card p-3"><div class="mt-kpi-label">Target resale</div><div class="fw-bold text-success">£${d.conservative_resale.toLocaleString()}</div></div></div>
+            `;
+            document.getElementById('inv-at-link').href = `https://www.autotrader.co.uk/car-search?make=${encodeURIComponent(d.make)}&model=${encodeURIComponent(d.model)}`;
+            document.getElementById('inv-eb-link').href = `https://www.ebay.co.uk/sch/i.html?_nkw=${encodeURIComponent(d.year + ' ' + d.make + ' ' + d.model)}`;
+
+            document.getElementById('inv-fin-summary').innerHTML = `
+                <div class="row g-2">
+                    <div class="col-md-4"><strong>Estimated auction fees:</strong> £${m.estimated_auction_fees.toLocaleString()}</div>
+                    <div class="col-md-4"><strong>Total cost incl. reserve:</strong> £${m.total_cost.toLocaleString()}</div>
+                    <div class="col-md-4"><strong>Return on cost:</strong> ${m.return_on_cost_pct}%</div>
+                    <div class="col-md-4"><strong>Downside scenario:</strong> £${m.downside_profit.toLocaleString()}</div>
+                    <div class="col-md-8"><strong>Status:</strong> ${m.status_message}</div>
+                </div>
+            `;
+
+            new bootstrap.Modal(document.getElementById('investigationModal')).show();
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

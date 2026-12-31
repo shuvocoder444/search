@@ -1,0 +1,223 @@
+{% extends 'trading/base.html' %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Deal desk</h1>
+        <p class="text-muted mb-0">Your saved car listings · Research only · No bidding connection</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#importCsvModal">Import CSV</button>
+        <button type="button" class="btn mt-btn-green" data-bs-toggle="modal" data-bs-target="#addListingModal">+ Add vehicle</button>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="mt-card"><div class="mt-kpi-label">Research list</div><div class="mt-kpi-val">{{ research_count }}</div></div></div>
+    <div class="col-md-4"><div class="mt-card"><div class="mt-kpi-label">Meets rules</div><div class="mt-kpi-val text-success">{{ meets_count }}</div></div></div>
+    <div class="col-md-4"><div class="mt-card"><div class="mt-kpi-label">Next 24 hours</div><div class="mt-kpi-val">{{ next24_count }}</div></div></div>
+</div>
+
+<div class="mt-card mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <strong>Find cars on Copart UK (Cars only)</strong>
+            <div class="small text-muted">Browse Vehicles Under 7.5 Tonnes, then paste any lot URL in "+ Add vehicle" to auto-fill details.</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="https://www.copart.co.uk/lotSearchResults/?free=true&searchCriteria=%7B%22query%22:%5B%22*%22%5D,%22filter%22:%7B%22VEHT%22:%5B%22vehicle_type_code:VEHTYPE_V%22%5D%7D%7D" target="_blank" class="btn btn-sm btn-outline-secondary">Open Copart UK Cars</a>
+            <a href="https://www.copart.co.uk/vehicleAlerts" target="_blank" class="btn btn-sm btn-outline-secondary">Vehicle alerts</a>
+        </div>
+    </div>
+</div>
+
+<div class="mt-card mb-4">
+    <form method="get" class="row g-2 align-items-center">
+        <div class="col-md-4">
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search listings by car or lot #...">
+        </div>
+        <div class="col-md-3">
+            <select name="mode" class="form-select">
+                <option value="all" {% if mode == 'all' %}selected{% endif %}>All listings</option>
+                <option value="watchlist" {% if mode == 'watchlist' %}selected{% endif %}>Watchlist</option>
+                <option value="next24" {% if mode == 'next24' %}selected{% endif %}>Next 24 hours</option>
+                <option value="rules" {% if mode == 'rules' %}selected{% endif %}>Meets rules</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select name="sort" class="form-select">
+                <option value="profit" {% if sort_by == 'profit' %}selected{% endif %}>Highest profit</option>
+                <option value="downside" {% if sort_by == 'downside' %}selected{% endif %}>Best downside</option>
+                <option value="ending" {% if sort_by == 'ending' %}selected{% endif %}>Ending first</option>
+                <option value="ppd" {% if sort_by == 'ppd' %}selected{% endif %}>Profit per day</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-outline-primary w-100">Filter</button>
+        </div>
+    </form>
+</div>
+
+<div class="mt-card">
+    {% if items %}
+        {% include 'trading/_lot_table.html' with lot_items=items %}
+    {% else %}
+        <div class="text-center py-5">
+            <h5 class="fw-bold">Start with a listing</h5>
+            <p class="text-muted small">Add a Copart UK car lot URL, upload a CSV sales list, or explore the demo car inventory.</p>
+            <div class="d-flex justify-content-center gap-2">
+                <button type="button" class="btn mt-btn-green" data-bs-toggle="modal" data-bs-target="#addListingModal">Add vehicle</button>
+                <a href="{% url 'finder' %}" class="btn btn-outline-secondary">Explore demo cars</a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Add Listing Modal -->
+<div class="modal fade" id="addListingModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <form method="post" class="modal-content" style="border-radius:12px;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_listing">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Add a car listing</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="p-3 bg-light rounded border mb-3">
+                    <label class="form-label small fw-bold">Quick-fill from Copart UK Lot URL (Cars only)</label>
+                    <div class="input-group">
+                        <input type="url" id="copartUrlInput" name="source_url" class="form-control" placeholder="https://www.copart.co.uk/lot/46008395/...">
+                        <button type="button" class="btn btn-outline-primary" onclick="fetchCopartPreview()">Auto-fill</button>
+                    </div>
+                    <div id="copartPreviewStatus" class="small text-muted mt-1"></div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Source</label>
+                        <select name="source" class="form-select">
+                            <option>Copart UK</option><option>IAA</option><option>SYNETIQ</option><option>BCA</option><option>Auto Trader</option><option>Other</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Lot / Ref #</label>
+                        <input type="text" name="lot_ref" id="f_lot_ref" class="form-control" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Year</label>
+                        <input type="number" name="year" id="f_year" value="2020" class="form-control">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Make</label>
+                        <input type="text" name="make" id="f_make" class="form-control" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Model</label>
+                        <input type="text" name="model" id="f_model" class="form-control" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Mileage</label>
+                        <input type="number" name="mileage" value="45000" class="form-control">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Category</label>
+                        <select name="category" class="form-select"><option>N</option><option>S</option><option>Unrecorded</option><option>X</option></select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Primary damage</label>
+                        <input type="text" name="primary_damage" value="Front end" class="form-control">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Current bid (£)</label>
+                        <input type="number" step="10" name="current_bid" value="3500" class="form-control">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">VAT applies?</label>
+                        <select name="vat_applicable" id="f_vat" class="form-select"><option>No</option><option>Yes</option></select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Fee calculation</label>
+                        <select name="fee_mode" class="form-select"><option value="Schedule">Copart Schedule</option><option value="Manual">Workspace Default</option></select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Buyer tier</label>
+                        <select name="copart_tier" class="form-select"><option>B</option><option>A</option></select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Online method</label>
+                        <select name="copart_bid_method" class="form-select"><option>Live</option><option>Preliminary</option></select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Conservative resale (£)</label>
+                        <input type="number" step="50" name="conservative_resale" value="11000" class="form-control">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Total repairs (£)</label>
+                        <input type="number" step="50" name="repair_total" value="1400" class="form-control">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Days to sale</label>
+                        <input type="number" name="days_to_sale" value="21" class="form-control">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Notes</label>
+                        <textarea name="notes" rows="2" class="form-control"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn mt-btn-green">Save &amp; review</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Import CSV Modal -->
+<div class="modal fade" id="importCsvModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="post" enctype="multipart/form-data" class="modal-content" style="border-radius:12px;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="import_csv">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Import Car Lots CSV</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted">Columns supported: <code>lot_ref, title, year, make, model, mileage, category, primary_damage, current_bid, resale, repair_total, location, vat</code>. Non-car rows (vans/commercials) are automatically skipped.</p>
+                <input type="file" name="csv_file" accept=".csv" class="form-control" required>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn mt-btn-green">Import CSV</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function fetchCopartPreview() {
+    const url = document.getElementById('copartUrlInput').value;
+    const status = document.getElementById('copartPreviewStatus');
+    status.textContent = 'Parsing Copart UK car lot...';
+    const res = await fetch('/api/copart/preview/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken()},
+        body: JSON.stringify({url})
+    });
+    const d = await res.json();
+    if (!res.ok) {
+        status.innerHTML = `<span class="text-danger">${d.error || 'Could not parse URL'}</span>`;
+        return;
+    }
+    document.getElementById('f_lot_ref').value = d.lot_ref || '';
+    document.getElementById('f_year').value = d.year || 2020;
+    document.getElementById('f_make').value = d.make || '';
+    document.getElementById('f_model').value = d.model || '';
+    if (d.vat_applicable) document.getElementById('f_vat').value = 'Yes';
+    status.innerHTML = `<span class="text-success">Populated car lot: ${d.title}</span>`;
+}
+</script>
+{% endblock %}

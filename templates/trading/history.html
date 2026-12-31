@@ -1,0 +1,97 @@
+{% extends 'trading/base.html' %}
+
+{% block content %}
+<div class="mb-4">
+    <h1 class="h3 fw-bold mb-1">Vehicle history</h1>
+    <p class="text-muted mb-0">Investigate a vehicle, review red flags and check evidence before deciding what it is worth.</p>
+</div>
+
+<div class="mt-pill-demo mb-4">Sandbox only · Awaiting provider approval (DVSA MOT &amp; Vehicle Data Global).</div>
+
+<div class="mt-card mb-4">
+    <h5 class="fw-bold mb-3">Test a history report</h5>
+    <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+            <label class="form-label small fw-semibold">Redacted example JSON</label>
+            <textarea name="raw_json" rows="6" class="form-control font-monospace small" placeholder="Paste Vehicle Data Global JSON here or click 'Run fictional example'...">{{ raw_json }}</textarea>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="submit" name="action" value="run_example" class="btn mt-btn-green">Run fictional example</button>
+            <button type="submit" name="action" value="analyze_json" class="btn btn-outline-primary">Analyse example JSON</button>
+            <a href="{% url 'history' %}" class="btn btn-outline-secondary">Clear preview</a>
+        </div>
+    </form>
+</div>
+
+{% if report %}
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="mt-card"><div class="mt-kpi-label">MOT tests</div><div class="mt-kpi-val">{{ report.kpis.mot_tests }}</div></div></div>
+    <div class="col-md-3"><div class="mt-card"><div class="mt-kpi-label">Latest MOT mileage</div><div class="mt-kpi-val">{{ report.kpis.latest_mot_mileage }}</div></div></div>
+    <div class="col-md-3"><div class="mt-card"><div class="mt-kpi-label">Insurance records</div><div class="mt-kpi-val">{{ report.kpis.insurance_records }}</div></div></div>
+    <div class="col-md-3"><div class="mt-card"><div class="mt-kpi-label">Finance records</div><div class="mt-kpi-val">{{ report.kpis.finance_records }}</div></div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="mt-card mb-4">
+            <h5 class="fw-bold mb-3">Issues to investigate</h5>
+            {% for issue in report.issues %}
+            <div class="d-flex justify-content-between align-items-start py-2 border-bottom">
+                <div>
+                    <div class="fw-semibold small">{{ issue.title }}</div>
+                    <div class="text-muted small">{{ issue.detail }}</div>
+                </div>
+                <span class="badge {% if issue.severity == 'Review' %}bg-warning text-dark{% else %}bg-success{% endif %}">{{ issue.severity }}</span>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="mt-card">
+            <h5 class="fw-bold mb-3">Market valuation reference</h5>
+            <div class="row g-2">
+                {% for label, val in report.valuations.items %}
+                <div class="col-6">
+                    <div class="p-2 border rounded bg-light">
+                        <div class="mt-kpi-label">{{ label }}</div>
+                        <div class="fw-bold">£{{ val|floatformat:0 }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="mt-card mb-4">
+            <h5 class="fw-bold mb-3">Vehicle identity</h5>
+            <div class="row g-2 small">
+                <div class="col-6"><strong>Make:</strong> {{ report.vehicle_identity.make }}</div>
+                <div class="col-6"><strong>Model:</strong> {{ report.vehicle_identity.model }}</div>
+                <div class="col-6"><strong>First registered:</strong> {{ report.vehicle_identity.first_registered }}</div>
+                <div class="col-6"><strong>Previous keepers:</strong> {{ report.vehicle_identity.previous_keepers }}</div>
+                <div class="col-6"><strong>Colour:</strong> {{ report.vehicle_identity.colour }}</div>
+                <div class="col-6"><strong>MOT due:</strong> {{ report.vehicle_identity.mot_due }}</div>
+            </div>
+        </div>
+
+        <div class="mt-card">
+            <h5 class="fw-bold mb-3">MOT history</h5>
+            <table class="table table-sm mt-table mb-0">
+                <thead><tr><th>Test date</th><th>Result</th><th>Odometer</th><th>Defects &amp; advisories</th></tr></thead>
+                <tbody>
+                    {% for m in report.mot_history %}
+                    <tr>
+                        <td>{{ m.test_date }}</td>
+                        <td><span class="badge {% if m.result == 'Pass' %}bg-success{% else %}bg-danger{% endif %}">{{ m.result }}</span></td>
+                        <td>{{ m.odometer }}</td>
+                        <td class="small">{{ m.notes }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

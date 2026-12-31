@@ -1,0 +1,113 @@
+{% extends 'trading/base.html' %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Opportunity radar</h1>
+        <p class="text-muted mb-0">Set what you want to buy. The scanner finds and ranks matching cars from the available inventory.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <form method="post" action="{% url 'sync_copart_radar' %}" class="d-flex flex-wrap gap-2 align-items-center">
+            {% csrf_token %}
+            <input type="text" name="make" class="form-control form-control-sm" placeholder="Optional Make (e.g. BMW)" style="width:180px;">
+            <select name="limit" class="form-select form-select-sm" style="width:120px;">
+                <option value="20">20 cars</option>
+                <option value="50" selected>50 cars</option>
+                <option value="100">100 cars</option>
+                <option value="200">200 cars</option>
+                <option value="500">500 cars</option>
+                <option value="1000">1000 cars</option>
+                <option value="2000">2000 cars</option>
+            </select>
+            <button type="submit" class="btn mt-btn-green btn-sm">Sync Copart Cars</button>
+        </form>
+        <a href="{% url 'profiles' %}" class="btn btn-sm" style="color:#14232d;border:1px solid #dce3e7;background:#fff;">Edit search profiles</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="mt-card">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <strong>Copart UK live inventory</strong>
+                <span class="badge bg-light text-dark border">{{ copart_status.status|default:"Not connected" }}</span>
+            </div>
+            <div class="text-muted small">Cars only (Vehicles Under 7.5 Tonnes). Authorised feed not confirmed — use Lot URL or CSV import in Deal Desk.</div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="mt-card">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <strong>Vehicle Data Global</strong>
+                <span class="badge bg-warning text-dark">{{ vdg_status.status|default:"Approval pending" }}</span>
+            </div>
+            <div class="text-muted small">History and valuation checks will require approved access.</div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-card mb-4">
+    <h5 class="fw-bold mb-3">Search cars for me</h5>
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Search profile</label>
+            <select name="profile" class="form-select">
+                <option value="all" {% if selected_profile_id == 'all' %}selected{% endif %}>All active profiles</option>
+                {% for p in profiles %}
+                <option value="{{ p.id }}" {% if selected_profile_id == p.id|stringformat:'s' %}selected{% endif %}>{{ p.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Inventory source</label>
+            <select name="source" class="form-select">
+                <option value="demo" {% if source_filter == 'demo' %}selected{% endif %}>Fictional demo inventory</option>
+                <option value="imported" {% if source_filter == 'imported' %}selected{% endif %}>Authorised imports / entered lots</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Rank by</label>
+            <select name="rank" class="form-select">
+                <option value="profit" {% if rank_by == 'profit' %}selected{% endif %}>Potential profit</option>
+                <option value="ending" {% if rank_by == 'ending' %}selected{% endif %}>Ending soonest</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn mt-btn-green w-100">Search now</button>
+        </div>
+    </form>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 pt-3 border-top gap-2">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="autoScanToggle" checked>
+            <label class="form-check-label small" for="autoScanToggle">Automatically re-evaluate every 60 seconds while open</label>
+        </div>
+        <span class="text-muted small">Last local scan: {{ last_scan }}</span>
+    </div>
+    {% if source_filter == 'demo' %}
+    <div class="mt-pill-demo mt-3">Fictional demo results (Cars only). Connect authorised imports in Deal Desk or Settings.</div>
+    {% endif %}
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="mt-card"><div class="mt-kpi-label">Inventory available</div><div class="mt-kpi-val">{{ total_inventory }}</div></div></div>
+    <div class="col-md-3"><div class="mt-card"><div class="mt-kpi-label">Matches found</div><div class="mt-kpi-val">{{ matches|length }}</div></div></div>
+    <div class="col-md-3"><div class="mt-card"><div class="mt-kpi-label">Best estimated profit</div><div class="mt-kpi-val text-success">£{{ best_profit|floatformat:0 }}</div></div></div>
+    <div class="col-md-3"><div class="mt-card"><div class="mt-kpi-label">Live feeds</div><div class="mt-kpi-val">0</div></div></div>
+</div>
+
+<div class="mt-card">
+    <h5 class="fw-bold mb-3">{{ matches|length }} matching opportunities</h5>
+    {% include 'trading/_lot_table.html' with lot_items=matches %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    setInterval(() => {
+        if (document.getElementById('autoScanToggle').checked) {
+            window.location.reload();
+        }
+    }, 60000);
+</script>
+{% endblock %}

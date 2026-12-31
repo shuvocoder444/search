@@ -1,0 +1,60 @@
+{% extends 'trading/base.html' %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Trading overview</h1>
+        <p class="text-muted mb-0">Your vehicle sourcing and profitability workspace (Cars only).</p>
+    </div>
+    <a href="{% url 'profiles' %}" class="btn mt-btn-green">+ New search profile</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="mt-card"><div class="mt-kpi-label">Demo inventory (Cars)</div><div class="mt-kpi-val">{{ total_inventory }}</div></div></div>
+    <div class="col-md-3"><div class="mt-card"><div class="mt-kpi-label">Matching opportunities</div><div class="mt-kpi-val">{{ matching_count }}</div></div></div>
+    <div class="col-md-3"><div class="mt-card"><div class="mt-kpi-label">Best estimated profit</div><div class="mt-kpi-val text-success">£{{ best_profit|floatformat:0 }}</div></div></div>
+    <div class="col-md-3"><div class="mt-card"><div class="mt-kpi-label">Realised business profit</div><div class="mt-kpi-val">£{{ realised_profit|floatformat:0 }}</div></div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="mt-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Top opportunities</h5>
+                <a href="{% url 'finder' %}" class="btn btn-sm btn-outline-secondary">All vehicles</a>
+            </div>
+            {% include 'trading/_lot_table.html' with lot_items=top_opportunities %}
+        </div>
+    </div>
+    <div class="col-lg-4 d-flex flex-column gap-4">
+        <div class="mt-card">
+            <h5 class="fw-bold mb-3">Upcoming auctions</h5>
+            {% for item in upcoming_auctions %}
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                <div>
+                    <a class="mt-lot-link small" onclick="openInvestigationModal('{{ item.lot.lot_ref }}')">{{ item.lot.title }}</a>
+                    <div class="text-muted" style="font-size:12px;">{{ item.lot.auction_location }} · £{{ item.lot.current_bid|floatformat:0 }}</div>
+                </div>
+                <span class="badge bg-light text-dark border">{{ item.countdown }}</span>
+            </div>
+            {% empty %}
+            <p class="text-muted small mb-0">No upcoming auctions.</p>
+            {% endfor %}
+        </div>
+
+        <div class="mt-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="fw-bold mb-0">Search profiles</h5>
+                <a href="{% url 'profiles' %}" class="btn btn-sm btn-outline-secondary">Manage</a>
+            </div>
+            {% for p in profiles %}
+            <div class="small py-2 border-bottom">
+                <div class="fw-semibold">{{ p.name }} {% if p.is_active %}<span class="mt-pill-green ms-1">Active</span>{% endif %}</div>
+                <div class="text-muted">{{ p.summary_line }}</div>
+            </div>
+            {% endfor %}
+            <a href="{% url 'radar' %}" class="btn btn-sm mt-btn-green w-100 mt-3">Run demo scan</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

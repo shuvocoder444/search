@@ -1,0 +1,48 @@
+<div class="table-responsive">
+    <table class="table mt-table mb-0">
+        <thead>
+            <tr>
+                <th>Vehicle / Lot</th>
+                <th>Damage</th>
+                <th>Auction ends</th>
+                <th>Current bid</th>
+                <th>Max bid</th>
+                <th>Est. profit</th>
+                <th class="text-end">Watchlist</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in lot_items %}
+            <tr>
+                <td>
+                    <a class="mt-lot-link" onclick="openInvestigationModal('{{ item.lot.lot_ref }}')">
+                        {{ item.lot.title }}
+                    </a>
+                    <div class="small text-muted">{{ item.lot.lot_ref }} · {{ item.lot.mileage|floatformat:0 }} mi · {{ item.lot.auction_location }}</div>
+                </td>
+                <td>
+                    <span class="badge bg-light text-dark border">Cat {{ item.lot.category }}</span>
+                    <span class="small text-muted ms-1">{{ item.lot.primary_damage }}</span>
+                </td>
+                <td><span class="small fw-semibold">{{ item.countdown }}</span></td>
+                <td>£{{ item.lot.current_bid|floatformat:0 }}</td>
+                <td class="fw-semibold text-primary">£{{ item.metrics.recommended_max_bid|floatformat:0 }}</td>
+                <td class="fw-bold {% if item.metrics.profit_at_current_bid >= 0 %}text-success{% else %}text-danger{% endif %}">
+                    £{{ item.metrics.profit_at_current_bid|floatformat:0 }}
+                </td>
+                <td class="text-end">
+                    <button type="button"
+                            class="btn btn-sm {% if item.lot.is_watchlisted %}btn-warning{% else %}btn-outline-secondary{% endif %}"
+                            onclick="toggleWatchlist('{{ item.lot.lot_ref }}', this)">
+                        {% if item.lot.is_watchlisted %}Remove from watchlist{% else %}Add to watchlist{% endif %}
+                    </button>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7" class="text-center text-muted py-4">No matching car lots found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
