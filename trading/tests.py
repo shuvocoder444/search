@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.test import TestCase
 from django.urls import reverse
 
@@ -71,3 +73,29 @@ class WorkspaceViewsTests(TestCase):
         toggle = self.client.post(reverse('toggle_watchlist', args=['D1003']))
         self.assertEqual(toggle.status_code, 200)
         self.assertTrue(toggle.json()['is_watchlisted'])
+
+    @patch('trading.views.sync_copart_public_cars')
+    def test_sync_copart_removes_sold_or_missing_cars(self, mock_sync):
+        # Seed an old Copart car that is no longer on Copart UK
+        VehicleLot.objects.create(
+            lot_ref='CP-OLD1', source='Copart UK', vehicle_type='Cars',
+            title='2018 Ford Fiesta', year=2018, make='Ford', model='Fiesta',
+            is_demo=False,
+        )
+        mock_sync.return_value = {
+            'ok': True, 'imported': 1, 'skipped': 0, 'message': 'ok',
+            'lots': [{
+                'lot_ref': 'CP-NEW1', 'source': 'Copart UK', 'source_url': 'https://www.copart.co.uk/lot/999',
+                'vehicle_type': 'Cars', 'title': '2021 BMW 1 Series', 'year': 2021, 'make': 'BMW',
+                'model': '1 Series', 'mileage': 25000, 'category': 'N', 'primary_damage': 'Front end',
+                'fuel': 'Petrol', 'transmission': 'Automatic', 'body_style': 'Hatchback',
+                'auction_location': 'Newbury', 'current_bid': 4500.0, 'estimated_retail_value': 12000.0,
+                'vat_applicable': False, 'images': [],
+            }],
+        }
+        resp = self.client.post(reverse('sync_copart_radar'), {'make': '', 'limit': '50'})
+        self.assertEqual(resp.status_code, 302)
+        self.assertFalse(VehicleLot.objects.filter(lot_ref='CP-OLD1').exists())
+        self.assertTrue(VehicleLot.objects.filter(lot_ref='CP-NEW1').exists())
+        # Demo lots remain untouched
+        self.assertTrue(VehicleLot.objects.filter(lot_ref='D1001').exists())

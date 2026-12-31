@@ -731,12 +731,15 @@ def sync_copart_radar(request):
     except ValueError:
         limit = 50
     result = sync_copart_public_cars(make=make_query, limit=limit)
-    if result['ok']:
+    if result['ok'] and result['lots']:
+        synced_refs = [row['lot_ref'] for row in result['lots']]
+        new_count = 0
+        updated_count = 0
         with transaction.atomic():
             for row in result['lots']:
                 est_retail = row.get('estimated_retail_value') or 11000.0
                 conservative_resale = round(est_retail * 0.72, -1) if est_retail > 0 else 9500.0
-                VehicleLot.objects.update_or_create(
+                _, created = VehicleLot.objects.update_or_create(
                     lot_ref=row['lot_ref'],
                     defaults={
                         **row,
@@ -752,7 +755,25 @@ def sync_copart_radar(request):
                         'is_demo': False,
                     },
                 )
-        messages.success(request, result['message'])
+                if created:
+                    new_count += 1
+                else:
+                    updated_count += 1
+
+            stale_qs = VehicleLot.objects.filter(source='Copart UK', is_demo=False).exclude(
+                lot_ref__in=synced_refs
+            )
+            if make_query and make_query.lower() != 'any':
+                stale_qs = stale_qs.filter(make__iexact=make_query)
+            removed_count, _ = stale_qs.delete()
+
+        messages.success(
+            request,
+            f"Synced {len(synced_refs)} live Copart UK cars "
+            f"({new_count} new, {updated_count} updated, {removed_count} sold/removed deleted).",
+        )
+    elif result['ok']:
+        messages.info(request, 'No matching Copart UK cars returned for this query.')
     else:
         messages.warning(request, result['message'])
     return redirect('/radar/?source=imported')
